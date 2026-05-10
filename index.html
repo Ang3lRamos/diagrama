@@ -252,6 +252,21 @@
     border-color: var(--green-mid) !important;
     box-shadow: 0 0 0 2px rgba(74,124,78,0.15);
   }
+  .sub-edit-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .sub-row:hover .sub-edit-btn { opacity: 1; }
+  .sub-edit-btn:hover { background: var(--purple-light); border-color: var(--purple-border); color: var(--purple-dark); }
   .sub-dot {
     width: 10px; height: 10px; border-radius: 50%;
     background: var(--arrow-color); flex-shrink: 0;
@@ -585,6 +600,7 @@ function render() {
         <div class="sub-label${isActive?' highlight':''}" id="sub_${ti}_${si}"
           onclick="clickSubtema(${ti},${si})"
           title="Clic para ver/editar referencias">${esc(sub.label)}</div>
+        <button class="sub-edit-btn" onclick="event.stopPropagation(); editSubtema(${ti},${si})" title="Editar subtema">Editar</button>
         <div class="sub-dot" id="dot_${ti}_${si}"></div>`;
       sg.appendChild(row);
     });
