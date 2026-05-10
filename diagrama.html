@@ -115,7 +115,7 @@
     display: grid;
     grid-template-columns: 160px 190px 200px 220px;
     gap: 60px;
-    align-items: start;
+    align-items: center;
     position: relative;
     padding: 40px 60px;
   }
@@ -144,18 +144,44 @@
   .ch-green  { background: var(--green-light);  color: var(--green-dark);  border: 0.5px solid var(--green-border); }
   .ch-blue   { background: var(--blue-light);   color: var(--blue-dark);   border: 0.5px solid var(--blue-border); }
 
-  /* ── Arrow colors per tema ── */
+  /* ── Arrow levels ── */
+  /* Nivel 1: General → Temas (línea punteada gris) */
+  .arrow-level-1 {
+    stroke: #888;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+    stroke-opacity: 0.5;
+  }
+  /* Nivel 2: Temas → Subtemas (línea discontinua azul) */
+  .arrow-level-2 {
+    stroke: #5a9fd4;
+    stroke-width: 1.8;
+    stroke-dasharray: 6 4;
+    stroke-opacity: 0.6;
+  }
+  /* Nivel 3: Subtemas → Referencias (flecha sólida por color de tema) */
   .arrow-tema-1 { stroke: #4a7c4e; }
   .arrow-tema-2 { stroke: #184d9a; }
   .arrow-tema-3 { stroke: #c94a00; }
   .arrow-tema-4 { stroke: #7c4dbb; }
   .arrow-tema-5 { stroke: #b52d8a; }
   .arrow-tema-6 { stroke: #2d7d9a; }
-  .arrow-faded { stroke-opacity: 0.1; stroke-width: 1.5; }
-  .arrow-bold { stroke-opacity: 1; stroke-width: 3.5; filter: drop-shadow(0 0 4px currentColor); }
+  .arrow-faded { stroke-opacity: 0.08; stroke-width: 1; }
+  .arrow-bold { stroke-opacity: 1; stroke-width: 2.5; filter: drop-shadow(0 0 3px currentColor); }
+
+  /* ── Estilos de flechas en toolbar legend ── */
+  .arrow-legend .legend-line { background: #7c4dbb; }
+  .legend-line.level-1 { background: #888; height: 1.5px; border-top: 2px dashed #888; }
+  .legend-line.level-2 { background: #5a9fd4; height: 1.8px; }
 
   /* ── General box ── */
-  .general-col { display: flex; flex-direction: column; align-items: center; padding-top: 0; }
+  .general-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 500px;
+  }
   .general-box {
     border: 1.5px solid var(--general-border);
     border-radius: 12px;
@@ -173,7 +199,12 @@
   .general-box .gsub { font-size: 12px; color: #6b5fa0; line-height: 1.7; }
 
   /* ── Temas ── */
-  .temas-col { display: flex; flex-direction: column; }
+  .temas-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 500px;
+  }
   .tema-block { margin-bottom: 22px; }
   .tema-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .tema-badge {
@@ -371,7 +402,9 @@
   </div>
   <div class="toolbar-sep"></div>
   <div class="toolbar-group">
-    <span class="arrow-legend"><span class="legend-line"></span> Subtema → Referencia</span>
+    <span class="arrow-legend"><span class="legend-line level-1"></span> General → Temas</span>
+    <span class="arrow-legend"><span class="legend-line level-2"></span> Tema → Subtemas</span>
+    <span class="arrow-legend"><span class="legend-line"></span> Subtema → Ref.</span>
     <span style="font-size:11px;color:var(--text-muted)">· Clic en subtema para resaltar sus conexiones</span>
   </div>
   <div class="toolbar-sep"></div>
@@ -395,6 +428,16 @@
 <div class="diagram-wrapper" id="diagramWrapper">
   <svg id="arrows-svg">
     <defs>
+      <!-- Arrowheads por nivel -->
+      <!-- Nivel 1: General → Temas (línea punteada gris) -->
+      <marker id="arrowhead-n1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+        <circle cx="5" cy="5" r="3" fill="none" stroke="#888" stroke-width="1.5"/>
+      </marker>
+      <!-- Nivel 2: Temas → Subtemas (línea discontinua azul) -->
+      <marker id="arrowhead-n2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M2 5L8 5M5 2L8 5L5 8" fill="none" stroke="#5a9fd4" stroke-width="1.5" stroke-linecap="round"/>
+      </marker>
+      <!-- Nivel 3: Subtemas → Referencias (flecha sólida por color de tema) -->
       <marker id="arrowhead-t1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
         <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#4a7c4e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </marker>
@@ -496,7 +539,7 @@ function render() {
   const gc = document.createElement('div');
   gc.className = 'general-col';
   gc.innerHTML = `<div class="col-header ch-purple" style="width:100%">Temas Generales</div>
-    <div class="general-box" onclick="editGeneral()" title="Clic para editar">
+    <div class="general-box" id="general-box" onclick="editGeneral()" title="Clic para editar">
       <div class="gtitle">${esc(data.general.title)}</div>
       <div class="gsub">${esc(data.general.subtitle)}</div>
     </div>`;
@@ -511,7 +554,7 @@ function render() {
     b.className = 'tema-block';
     b.innerHTML = `<div class="tema-header">
       <div class="tema-badge">${tema.num}</div>
-      <div class="tema-label" onclick="editTema(${ti})">${esc(tema.label)}</div>
+      <div class="tema-label" id="tema-label-${ti}" onclick="editTema(${ti})">${esc(tema.label)}</div>
     </div>`;
     const addSub = document.createElement('button');
     addSub.className = 'add-btn';
@@ -571,7 +614,10 @@ function render() {
   // Redraw arrows after layout settles
   requestAnimationFrame(() => requestAnimationFrame(() => {
     clearHighlights();
-    if (arrowsVisible) drawAllArrows();
+    if (arrowsVisible) {
+      drawAllArrows();
+      drawHierarchyArrows();
+    }
     else if (activeSubtema) drawSubtemaArrows(activeSubtema.ti, activeSubtema.si, true);
     else clearArrows();
   }));
@@ -645,6 +691,76 @@ function drawAllArrows() {
   });
 }
 
+// ── Flechas jerárquicas: General → Temas y Temas → Subtemas ──
+function drawHierarchyArrows() {
+  const svg = document.getElementById('arrows-svg');
+  const wrapper = document.getElementById('diagramWrapper');
+
+  // Nivel 1: General → Temas
+  // Flechas desde el lado DERECHO del general-box hacia el lado IZQUIERDO de cada tema-label
+  const generalEl = document.getElementById('general-box');
+  if (generalEl) {
+    const generalRect = generalEl.getBoundingClientRect();
+    const wrapperRect = wrapper.getBoundingClientRect();
+
+    data.temas.forEach((tema, ti) => {
+      const temaEl = document.getElementById(`tema-label-${ti}`);
+      if (temaEl) {
+        const temaRect = temaEl.getBoundingClientRect();
+        // Origen: lado DERECHO del general-box, centrado vertical
+        const x1 = generalRect.right - wrapperRect.left;
+        const y1 = (generalRect.top + generalRect.bottom) / 2 - wrapperRect.top;
+
+        // Destino: lado IZQUIERDO del tema-label, centrado vertical
+        const x2 = temaRect.left - wrapperRect.left;
+        const y2 = (temaRect.top + temaRect.bottom) / 2 - wrapperRect.top;
+
+        // Curva hacia la derecha
+        const cx = x1 + (x2 - x1) * 0.5;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d', `M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`);
+        path.setAttribute('class', 'arrow-path arrow-level-1');
+        path.setAttribute('marker-end', 'url(#arrowhead-n1)');
+        svg.appendChild(path);
+      }
+    });
+  }
+
+  // Nivel 2: Temas → Subtemas
+  // Flechas desde el lado DERECHO de cada tema-label hacia el lado IZQUIERDO del cuadro de subtema (NO la viñeta)
+  data.temas.forEach((tema, ti) => {
+    const temaEl = document.getElementById(`tema-label-${ti}`);
+    if (!temaEl) return;
+    const temaRect = temaEl.getBoundingClientRect();
+    const wrapperRect = wrapper.getBoundingClientRect();
+
+    tema.subtemas.forEach((sub, si) => {
+      const subLabel = document.getElementById(`sub_${ti}_${si}`);
+      if (subLabel) {
+        const subRect = subLabel.getBoundingClientRect();
+
+        // Origen: lado DERECHO del tema-label, centrado vertical
+        const x1 = temaRect.right - wrapperRect.left;
+        const y1 = (temaRect.top + temaRect.bottom) / 2 - wrapperRect.top;
+
+        // Destino: lado IZQUIERDO del cuadro de subtema, centrado vertical
+        const x2 = subRect.left - wrapperRect.left;
+        const y2 = (subRect.top + subRect.bottom) / 2 - wrapperRect.top;
+
+        // Curva hacia la derecha
+        const cx = x1 + (x2 - x1) * 0.5;
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d', `M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`);
+        path.setAttribute('class', 'arrow-path arrow-level-2');
+        path.setAttribute('marker-end', 'url(#arrowhead-n2)');
+        svg.appendChild(path);
+      }
+    });
+  });
+}
+
 function drawSubtemaArrows(ti, si, highlight=true) {
   clearArrows();
   clearHighlights();
@@ -695,8 +811,8 @@ function toggleAllArrows() {
   if (arrowsVisible) {
     btn.classList.add('active');
     btn.querySelector('svg').style.transform = 'rotate(0deg)';
-    if (activeSubtema) drawSubtemaArrows(activeSubtema.ti, activeSubtema.si, true);
-    else drawAllArrows();
+    drawAllArrows();
+    drawHierarchyArrows();
   } else {
     btn.classList.remove('active');
     clearArrows();
@@ -860,18 +976,17 @@ function exportJSON() {
 
 async function exportImage() {
   const wrapper = document.getElementById('diagramWrapper');
-  const grid = document.getElementById('diagramGrid');
 
-  // Hide SVG temporarily during capture
-  const svgEl = document.getElementById('arrows-svg');
-  svgEl.style.visibility = 'hidden';
+  // Ocultar botones de agregar antes de capturar
+  document.querySelectorAll('.add-btn').forEach(btn => btn.style.display = 'none');
 
   try {
-    const canvas = await html2canvas(grid, {
+    const canvas = await html2canvas(wrapper, {
       backgroundColor: '#f7f6f2',
       scale: 2,
       useCORS: true,
-      logging: false
+      logging: false,
+      allowTaint: true
     });
 
     const link = document.createElement('a');
@@ -883,7 +998,8 @@ async function exportImage() {
     alert('Error al exportar imagen');
     console.error(err);
   } finally {
-    svgEl.style.visibility = 'visible';
+    // Mostrar botones de nuevo después de capturar
+    document.querySelectorAll('.add-btn').forEach(btn => btn.style.display = '');
   }
 }
 
