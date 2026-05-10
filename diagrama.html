@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagrama Marco Teórico — Método de Índices</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap');
+
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --border: #e2e0d8;
+    --border-strong: #c8c4b8;
+    --text: #1a1916;
+    --text-muted: #6b6860;
+    --green-dark: #2d5c31;
+    --green-mid: #4a7c4e;
+    --green-light: #edf5ee;
+    --green-border: #8ab88e;
+    --blue-dark: #184d9a;
+    --blue-light: #e8f0fa;
+    --blue-border: #8ab0e0;
+    --purple-dark: #3d2e6e;
+    --purple-mid: #6b3fa0;
+    --purple-light: #f0ecfc;
+    --purple-border: #a090d0;
+    --general-bg: #f5f2fc;
+    --general-border: #9b8fc0;
+    --arrow-color: #7c4dbb;
+    --arrow-hover: #5c2d9e;
+    --highlight-sub: #c8e6ca;
+    --highlight-ref: #d4c8f5;
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 4px 24px rgba(0,0,0,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 32px 48px 64px;
+  }
+
+  /* Permitir selección en inputs y textareas del modal */
+  input, textarea, .ref-chip {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* ── Header ── */
+  .page-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .page-header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  .page-header p {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+  .toolbar-group { display: flex; gap: 6px; align-items: center; }
+  .toolbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { background: var(--bg); border-color: var(--text-muted); }
+  .btn.active { background: var(--purple-light); border-color: var(--purple-border); color: var(--purple-dark); }
+  .btn.primary { background: var(--purple-mid); color: #fff; border-color: var(--purple-mid); }
+  .btn.primary:hover { background: var(--purple-dark); border-color: var(--purple-dark); }
+  .btn.green { background: var(--green-mid); color: #fff; border-color: var(--green-mid); }
+  .btn.green:hover { background: var(--green-dark); }
+  .toolbar-hint { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+
+  /* ── Main layout ── */
+  .diagram-wrapper {
+    position: relative;
+    overflow: visible;
+  }
+  .diagram-grid {
+    display: grid;
+    grid-template-columns: 160px 190px 200px 220px;
+    gap: 60px;
+    align-items: start;
+    position: relative;
+    padding: 40px 60px;
+  }
+
+  .diagram-grid > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .temas-col { padding-top: 0; }
+  .subtemas-col, .refs-col { padding-top: 0; }
+
+  /* ── Column headers ── */
+  .col-header {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+  .ch-purple { background: var(--purple-light); color: var(--purple-dark); border: 0.5px solid var(--purple-border); }
+  .ch-green  { background: var(--green-light);  color: var(--green-dark);  border: 0.5px solid var(--green-border); }
+  .ch-blue   { background: var(--blue-light);   color: var(--blue-dark);   border: 0.5px solid var(--blue-border); }
+
+  /* ── Arrow colors per tema ── */
+  .arrow-tema-1 { stroke: #4a7c4e; }
+  .arrow-tema-2 { stroke: #184d9a; }
+  .arrow-tema-3 { stroke: #c94a00; }
+  .arrow-tema-4 { stroke: #7c4dbb; }
+  .arrow-tema-5 { stroke: #b52d8a; }
+  .arrow-tema-6 { stroke: #2d7d9a; }
+  .arrow-faded { stroke-opacity: 0.1; stroke-width: 1.5; }
+  .arrow-bold { stroke-opacity: 1; stroke-width: 3.5; filter: drop-shadow(0 0 4px currentColor); }
+
+  /* ── General box ── */
+  .general-col { display: flex; flex-direction: column; align-items: center; padding-top: 0; }
+  .general-box {
+    border: 1.5px solid var(--general-border);
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+    background: var(--general-bg);
+    color: var(--purple-dark);
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.15s;
+    width: 100%;
+    max-width: 460px;
+  }
+  .general-box:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+  .general-box .gtitle { font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+  .general-box .gsub { font-size: 12px; color: #6b5fa0; line-height: 1.7; }
+
+  /* ── Temas ── */
+  .temas-col { display: flex; flex-direction: column; }
+  .tema-block { margin-bottom: 22px; }
+  .tema-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .tema-badge {
+    width: 26px; height: 26px; border-radius: 6px;
+    background: var(--green-mid); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; flex-shrink: 0;
+  }
+  .tema-label {
+    border: 0.5px solid var(--green-border);
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    flex: 1;
+    cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s;
+    line-height: 1.5;
+  }
+  .tema-label:hover { background: #d8eddb; box-shadow: 0 2px 8px rgba(74,124,78,0.2); }
+
+  /* ── Subtemas ── */
+  .subtemas-col { display: flex; flex-direction: column; }
+  .subtema-group { margin-bottom: 32px; }
+  .sub-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 3px 0; }
+  .sub-num { font-size: 11px; color: var(--text-muted); width: 28px; text-align: right; flex-shrink: 0; font-weight: 500; }
+  .sub-label {
+    border: 0.5px solid #b8d4ba;
+    background: #f4faf5;
+    color: var(--green-dark);
+    border-radius: 9px;
+    padding: 8px 14px;
+    font-size: 11px;
+    flex: 1;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    line-height: 1.6;
+    position: relative;
+  }
+  .sub-label:hover { background: #e5f3e7; box-shadow: 0 2px 6px rgba(74,124,78,0.15); }
+  .sub-label.highlight {
+    background: var(--highlight-sub) !important;
+    border-color: var(--green-mid) !important;
+    box-shadow: 0 0 0 2px rgba(74,124,78,0.15);
+  }
+  .sub-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--arrow-color); flex-shrink: 0;
+    box-shadow: 0 0 0 2px rgba(124,77,187,0.2);
+  }
+
+  /* ── Referencias ── */
+  .refs-col { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+  .ref-box {
+    border: 0.5px solid var(--purple-border);
+    background: var(--purple-light);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: var(--purple-dark);
+    cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
+    line-height: 1.6;
+  }
+  .ref-box:hover { background: #ece8f8; box-shadow: 0 2px 8px rgba(107,63,160,0.15); }
+  .ref-box.highlight {
+    background: var(--highlight-ref) !important;
+    border-color: var(--purple-mid) !important;
+    box-shadow: 0 0 0 2px rgba(107,63,160,0.18);
+  }
+  .ref-num { font-weight: 600; color: var(--purple-mid); }
+
+  /* ── Add buttons ── */
+  .add-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 9.5px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    border: 0.5px dashed var(--border-strong);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    margin-top: 3px;
+    width: 100%;
+    transition: all 0.15s;
+  }
+  .add-btn:hover { border-style: solid; color: var(--text); background: var(--surface); }
+
+  /* ── SVG arrows overlay ── */
+  #arrows-svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 10;
+  }
+  .arrow-path {
+    fill: none;
+    stroke: var(--arrow-color);
+    stroke-width: 1.5;
+    stroke-opacity: 0.55;
+    transition: stroke-opacity 0.3s, stroke-width 0.3s;
+  }
+  .arrow-path.faded { stroke-opacity: 0.12; }
+  .arrow-path.bold  { stroke-opacity: 0.9; stroke-width: 2; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(26,25,22,0.4);
+    backdrop-filter: blur(3px);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 22px;
+    width: 400px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal h3 { font-family: 'DM Serif Display', serif; font-size: 17px; font-weight: 400; margin-bottom: 14px; color: var(--text); }
+  .modal label { font-size: 11px; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 4px; margin-top: 10px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .modal input, .modal textarea {
+    width: 100%; font-family: 'DM Sans', sans-serif; font-size: 12px;
+    padding: 7px 9px; border: 0.5px solid var(--border-strong);
+    border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical;
+    transition: border-color 0.15s;
+  }
+  .modal input:focus, .modal textarea:focus { outline: none; border-color: var(--purple-mid); }
+  .modal textarea { min-height: 60px; }
+  .modal-refs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .ref-chip {
+    font-size: 10px; padding: 3px 9px;
+    border-radius: 20px; border: 0.5px solid var(--border-strong);
+    cursor: pointer; background: var(--bg); color: var(--text-muted);
+    transition: all 0.15s; font-weight: 500;
+  }
+  .ref-chip:hover { border-color: var(--purple-mid); color: var(--purple-dark); }
+  .ref-chip.selected { background: var(--purple-mid); color: #fff; border-color: var(--purple-mid); }
+  .modal-actions { display: flex; gap: 7px; justify-content: flex-end; margin-top: 16px; align-items: center; }
+  .btn-save { background: var(--green-mid); color: #fff; border-color: var(--green-mid); padding: 6px 16px; border-radius: 8px; font-size: 12px; font-weight: 500; border: none; cursor: pointer; transition: background 0.15s; }
+  .btn-save:hover { background: var(--green-dark); }
+  .btn-cancel { background: var(--bg); color: var(--text-muted); border: 0.5px solid var(--border-strong); padding: 6px 14px; border-radius: 8px; font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .btn-del { background: transparent; color: #b91c1c; border: 0.5px solid #fca5a5; padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; margin-right: auto; font-family: 'DM Sans', sans-serif; transition: background 0.15s; }
+  .btn-del:hover { background: #fef2f2; }
+
+  /* ── Arrow legend badge ── */
+  .arrow-legend {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; color: var(--text-muted);
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 4px 9px;
+  }
+  .legend-line { width: 20px; height: 2px; background: var(--arrow-color); border-radius: 1px; opacity: 0.6; }
+
+  /* Notification toast */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #1a1916; color: #fff; font-size: 12px; padding: 8px 16px;
+    border-radius: 20px; z-index: 2000; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Diagrama del Método de Construcción del Marco Teórico</h1>
+  <p>(Método de índices)</p>
+</div>
+
+<div class="toolbar">
+  <div class="toolbar-group">
+    <button class="btn primary" id="btnShowAll" onclick="toggleAllArrows()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Mostrar todas las flechas
+    </button>
+    <button class="btn" id="btnHideAll" onclick="hideAllArrows()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+      Ocultar flechas
+    </button>
+  </div>
+  <div class="toolbar-sep"></div>
+  <div class="toolbar-group">
+    <span class="arrow-legend"><span class="legend-line"></span> Subtema → Referencia</span>
+    <span style="font-size:11px;color:var(--text-muted)">· Clic en subtema para resaltar sus conexiones</span>
+  </div>
+  <div class="toolbar-sep"></div>
+  <div class="toolbar-group">
+    <button class="btn" onclick="exportJSON()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      Exportar JSON
+    </button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      Importar JSON
+    </button>
+    <button class="btn" onclick="exportImage()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      Exportar como imagen
+    </button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImport(event)">
+  </div>
+</div>
+
+<div class="diagram-wrapper" id="diagramWrapper">
+  <svg id="arrows-svg">
+    <defs>
+      <marker id="arrowhead-t1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#4a7c4e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arrowhead-t2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#184d9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arrowhead-t3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#c94a00" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arrowhead-t4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#7c4dbb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arrowhead-t5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#b52d8a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arrowhead-t6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+        <path d="M1.5 1.5L8 5L1.5 8.5" fill="none" stroke="#2d7d9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+  </svg>
+  <div class="diagram-grid" id="diagramGrid"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Editar</h3>
+    <div id="modalFields"></div>
+    <div class="modal-actions">
+      <button class="btn-del" id="btnDel" style="display:none">Eliminar</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-save" onclick="saveModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+let data = {
+  general: {
+    title: "Marco teórico del Proyecto Educativo Intercultural:",
+    subtitle: "Interculturalidad y convivencia escolar para la integración de estudiantes indígenas Curripaco y migrantes venezolanos en la escuela rural Rincón de Vitina, Inirida (Guainía)."
+  },
+  temas: [
+    { num:1, label:"Interculturalidad y educación intercultural", subtemas:[
+      { num:"1.1", label:"Concepto de interculturalidad", refs:[1,3] },
+      { num:"1.2", label:"Interculturalidad crítica", refs:[1,2,3] },
+      { num:"1.3", label:"Educación intercultural en contextos diversos", refs:[2,4,10] },
+      { num:"1.4", label:"Diversidad cultural y reconocimiento del otro", refs:[1,4,7] }
+    ]},
+    { num:2, label:"Convivencia escolar en contextos interculturales", subtemas:[
+      { num:"2.1", label:"Concepto de convivencia escolar", refs:[5,6,8] },
+      { num:"2.2", label:"Convivencia y resolución de conflictos", refs:[5,6,7] },
+      { num:"2.3", label:"Inclusión y participación escolar", refs:[7,8,9] },
+      { num:"2.4", label:"Normatividad de convivencia escolar", refs:[5,6,8] }
+    ]},
+    { num:3, label:"Estrategias pedagógicas interculturales", subtemas:[
+      { num:"3.1", label:"Estrategias pedagógicas inclusivas", refs:[9,10,11] },
+      { num:"3.2", label:"Diálogo de saberes en el aula", refs:[10,11] },
+      { num:"3.3", label:"Prácticas pedagógicas en contextos rurales", refs:[9,12] },
+      { num:"3.4", label:"Participación comunitaria y aprendizaje colaborativo", refs:[11,12] }
+    ]},
+    { num:4, label:"Educación intercultural y migración", subtemas:[
+      { num:"4.1", label:"Migración y transformación social", refs:[13,14] },
+      { num:"4.2", label:"Integración escolar de población migrante", refs:[13,14] },
+      { num:"4.3", label:"Tensiones culturales y procesos de inclusión", refs:[4,14] },
+      { num:"4.4", label:"Ciudadanía intercultural", refs:[4,7,14] }
+    ]}
+  ],
+  referencias: [
+    { num:1, text:"Walsh, C. (2005). Interculturalidad, Estado, sociedad: Luchas (de)coloniales de nuestra época." },
+    { num:2, text:"Candia, L. y Sánchez, M. (2011). Educación intercultural: Desafíos y perspectivas para la formación docente." },
+    { num:3, text:"Tubino, F. (2005). Interculturalidad crítica y educación." },
+    { num:4, text:"Wabgou, M. (2014). Ciudadanía intercultural y educación." },
+    { num:5, text:"Ley 1620 de 2013. Por la cual se crea el Sistema Nacional de Convivencia Escolar." },
+    { num:6, text:"ICBF (2014). Lineamientos de convivencia escolar para el ejercicio de los derechos humanos." },
+    { num:7, text:"UNESCO (2016). Educación para la ciudadanía mundial: Temas y objetivos de aprendizaje." },
+    { num:8, text:"Ministerio de Educación Nacional (2013). Orientaciones para la promoción de la convivencia escolar." },
+    { num:9, text:"Rettig, M. y Obregue, C. (2023). Prácticas pedagógicas inclusivas en contextos interculturales rurales." },
+    { num:10, text:"UNESCO (2017). Educación intercultural: Enfoques, políticas y prácticas." },
+    { num:11, text:"Walsh, C. (2017). Gritos, grietas y siembras de vida: Entretejiendo de lo pedagógico y lo decolonial." },
+    { num:12, text:"Krainer, K. y Guerra, P. (2016). Aprendizaje colaborativo y participación comunitaria en contextos rurales." },
+    { num:13, text:"Petit, C. (2003). Migraciones internacionales y transformación social." },
+    { num:14, text:"Peraza, L. (2024). Educación e inclusión de población migrante: Desafíos y oportunidades." }
+  ]
+};
+
+let arrowsVisible = false;   // all arrows toggle
+let activeSubtema = null;    // {ti, si}
+let _onSave = null;
+
+// ── Render ──────────────────────────────────────────
+function render() {
+  const grid = document.getElementById('diagramGrid');
+  grid.innerHTML = '';
+
+  // Col 1: General
+  const gc = document.createElement('div');
+  gc.className = 'general-col';
+  gc.innerHTML = `<div class="col-header ch-purple" style="width:100%">Temas Generales</div>
+    <div class="general-box" onclick="editGeneral()" title="Clic para editar">
+      <div class="gtitle">${esc(data.general.title)}</div>
+      <div class="gsub">${esc(data.general.subtitle)}</div>
+    </div>`;
+  grid.appendChild(gc);
+
+  // Col 2: Temas
+  const tc = document.createElement('div');
+  tc.className = 'temas-col';
+  tc.innerHTML = `<div class="col-header ch-green">Temas</div>`;
+  data.temas.forEach((tema, ti) => {
+    const b = document.createElement('div');
+    b.className = 'tema-block';
+    b.innerHTML = `<div class="tema-header">
+      <div class="tema-badge">${tema.num}</div>
+      <div class="tema-label" onclick="editTema(${ti})">${esc(tema.label)}</div>
+    </div>`;
+    const addSub = document.createElement('button');
+    addSub.className = 'add-btn';
+    addSub.textContent = '+ subtema';
+    addSub.onclick = () => addSubtema(ti);
+    b.appendChild(addSub);
+    tc.appendChild(b);
+  });
+  const addTemaBtn = document.createElement('button');
+  addTemaBtn.className = 'add-btn';
+  addTemaBtn.textContent = '+ Agregar tema';
+  addTemaBtn.onclick = addTema_fn;
+  tc.appendChild(addTemaBtn);
+  grid.appendChild(tc);
+
+  // Col 3: Subtemas
+  const sc = document.createElement('div');
+  sc.className = 'subtemas-col';
+  sc.innerHTML = `<div class="col-header ch-blue">Subtemas</div>`;
+  data.temas.forEach((tema, ti) => {
+    const sg = document.createElement('div');
+    sg.className = 'subtema-group';
+    tema.subtemas.forEach((sub, si) => {
+      const isActive = activeSubtema && activeSubtema.ti===ti && activeSubtema.si===si;
+      const row = document.createElement('div');
+      row.className = 'sub-row';
+      row.innerHTML = `<span class="sub-num">${esc(sub.num)}</span>
+        <div class="sub-label${isActive?' highlight':''}" id="sub_${ti}_${si}"
+          onclick="clickSubtema(${ti},${si})"
+          title="Clic para ver/editar referencias">${esc(sub.label)}</div>
+        <div class="sub-dot" id="dot_${ti}_${si}"></div>`;
+      sg.appendChild(row);
+    });
+    sc.appendChild(sg);
+  });
+  grid.appendChild(sc);
+
+  // Col 4: Referencias
+  const rc = document.createElement('div');
+  rc.className = 'refs-col';
+  rc.innerHTML = `<div class="col-header ch-purple">Referencias</div>`;
+  data.referencias.forEach((ref, ri) => {
+    const div = document.createElement('div');
+    div.className = 'ref-box';
+    div.id = `ref_${ri}`;
+    div.innerHTML = `<span class="ref-num">Ref. ${ref.num}.</span> ${esc(ref.text)}`;
+    div.onclick = () => editRef(ri);
+    rc.appendChild(div);
+  });
+  const addRefBtn = document.createElement('button');
+  addRefBtn.className = 'add-btn';
+  addRefBtn.textContent = '+ Agregar referencia';
+  addRefBtn.onclick = addRef_fn;
+  rc.appendChild(addRefBtn);
+  grid.appendChild(rc);
+
+  // Redraw arrows after layout settles
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    clearHighlights();
+    if (arrowsVisible) drawAllArrows();
+    else if (activeSubtema) drawSubtemaArrows(activeSubtema.ti, activeSubtema.si, true);
+    else clearArrows();
+  }));
+}
+
+// ── Arrow drawing ────────────────────────────────────
+function getCenter(el, wrapper) {
+  const er = el.getBoundingClientRect();
+  const wr = wrapper.getBoundingClientRect();
+  return {
+    x: er.left - wr.left,
+    y: er.top - wr.top,
+    right: er.right - wr.left,
+    cx: (er.left + er.right)/2 - wr.left,
+    cy: (er.top + er.bottom)/2 - wr.top,
+    top: er.top - wr.top,
+    bottom: er.bottom - wr.top
+  };
+}
+
+function clearArrows() {
+  const svg = document.getElementById('arrows-svg');
+  // Remove all paths except defs
+  [...svg.querySelectorAll('path.arrow-path')].forEach(p => p.remove());
+}
+
+function clearHighlights() {
+  document.querySelectorAll('.sub-label.highlight').forEach(e => e.classList.remove('highlight'));
+  document.querySelectorAll('.ref-box.highlight').forEach(e => e.classList.remove('highlight'));
+}
+
+function drawArrow(svg, wrapper, fromEl, toEl, ti=0, bold=false, faded=false) {
+  const from = getCenter(fromEl, wrapper);
+  const to   = getCenter(toEl,   wrapper);
+  // Start from the left edge of the dot
+  const x1 = from.x + 4;
+  const y1 = from.cy;
+  const x2 = to.x + 4;       // left edge of ref box
+  const y2 = to.cy;
+  const cx = x1 + (x2 - x1) * 0.5;
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d',`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`);
+  let classes = `arrow-path arrow-tema-${(ti % 6) + 1}`;
+  if (bold) classes += ' arrow-bold';
+  if (faded) classes += ' arrow-faded';
+  path.setAttribute('class', classes);
+  path.setAttribute('marker-end',`url(#arrowhead-t${(ti % 6) + 1})`);
+  svg.appendChild(path);
+  return path;
+}
+
+function drawAllArrows() {
+  clearArrows();
+  clearHighlights();
+  const svg = document.getElementById('arrows-svg');
+  const wrapper = document.getElementById('diagramWrapper');
+
+  data.temas.forEach((tema, ti) => {
+    tema.subtemas.forEach((sub, si) => {
+      const dotEl = document.getElementById(`dot_${ti}_${si}`);
+      if (!dotEl || !sub.refs) return;
+      sub.refs.forEach(refNum => {
+        const ri = data.referencias.findIndex(r => r.num === refNum);
+        if (ri < 0) return;
+        const refEl = document.getElementById(`ref_${ri}`);
+        if (!refEl) return;
+        drawArrow(svg, wrapper, dotEl, refEl, ti);
+      });
+    });
+  });
+}
+
+function drawSubtemaArrows(ti, si, highlight=true) {
+  clearArrows();
+  clearHighlights();
+  const sub = data.temas[ti].subtemas[si];
+  if (!sub || !sub.refs || !sub.refs.length) return;
+
+  const svg = document.getElementById('arrows-svg');
+  const wrapper = document.getElementById('diagramWrapper');
+  const dotEl = document.getElementById(`dot_${ti}_${si}`);
+  if (!dotEl) return;
+  const subLabel = document.getElementById(`sub_${ti}_${si}`);
+  if (subLabel && highlight) subLabel.classList.add('highlight');
+
+  // Draw all other arrows faded, active ones bold
+  if (arrowsVisible) {
+    data.temas.forEach((tema, tti) => {
+      tema.subtemas.forEach((ssub, ssi) => {
+        const isActive = tti===ti && ssi===si;
+        const dotEl = document.getElementById(`dot_${tti}_${ssi}`);
+        if (!dotEl || !ssub.refs) return;
+        ssub.refs.forEach(refNum => {
+          const ri = data.referencias.findIndex(r => r.num === refNum);
+          if (ri < 0) return;
+          const rEl = document.getElementById(`ref_${ri}`);
+          if (!rEl) return;
+          if (isActive) {
+            rEl.classList.add('highlight');
+          }
+          drawArrow(svg, wrapper, dotEl, rEl, tti, isActive, !isActive);
+        });
+      });
+    });
+  } else {
+    sub.refs.forEach(refNum => {
+      const ri = data.referencias.findIndex(r => r.num === refNum);
+      if (ri < 0) return;
+      const refEl = document.getElementById(`ref_${ri}`);
+      if (!refEl) return;
+      refEl.classList.add('highlight');
+      drawArrow(svg, wrapper, dotEl, refEl, ti, true, false);
+    });
+  }
+}
+
+function toggleAllArrows() {
+  arrowsVisible = !arrowsVisible;
+  const btn = document.getElementById('btnShowAll');
+  if (arrowsVisible) {
+    btn.classList.add('active');
+    btn.querySelector('svg').style.transform = 'rotate(0deg)';
+    if (activeSubtema) drawSubtemaArrows(activeSubtema.ti, activeSubtema.si, true);
+    else drawAllArrows();
+  } else {
+    btn.classList.remove('active');
+    clearArrows();
+    clearHighlights();
+    activeSubtema = null;
+  }
+}
+
+function hideAllArrows() {
+  arrowsVisible = false;
+  activeSubtema = null;
+  document.getElementById('btnShowAll').classList.remove('active');
+  clearArrows();
+  clearHighlights();
+}
+
+function clickSubtema(ti, si) {
+  if (activeSubtema && activeSubtema.ti===ti && activeSubtema.si===si) {
+    // deselect
+    activeSubtema = null;
+    clearHighlights();
+    if (arrowsVisible) drawAllArrows();
+    else clearArrows();
+    return;
+  }
+  activeSubtema = {ti, si};
+  drawSubtemaArrows(ti, si, true);
+}
+
+// ── Edits ────────────────────────────────────────────
+function editGeneral() {
+  openModal('Editar bloque general', [
+    {label:'Título del proyecto', key:'title', val:data.general.title, type:'input'},
+    {label:'Descripción', key:'subtitle', val:data.general.subtitle, type:'textarea'}
+  ], (v) => { data.general.title=v.title; data.general.subtitle=v.subtitle; }, null);
+}
+
+function editTema(ti) {
+  const t = data.temas[ti];
+  openModal(`Editar tema ${t.num}`, [
+    {label:'Nombre del tema', key:'label', val:t.label, type:'input'}
+  ], (v) => { data.temas[ti].label=v.label; },
+  () => { if(confirm('¿Eliminar este tema y todos sus subtemas?')) { data.temas.splice(ti,1); closeModal(); render(); } });
+}
+
+function editSubtema(ti, si) {
+  const sub = data.temas[ti].subtemas[si];
+  openModal(`Editar subtema ${sub.num}`, [
+    {label:'Número (ej: 1.1)', key:'num', val:sub.num, type:'input'},
+    {label:'Descripción del subtema', key:'label', val:sub.label, type:'input'},
+    {label:'Referencias conectadas', key:'refs', val:sub.refs||[], type:'refs'}
+  ], (v) => {
+    data.temas[ti].subtemas[si].num = v.num;
+    data.temas[ti].subtemas[si].label = v.label;
+    data.temas[ti].subtemas[si].refs = v.refs;
+  },
+  () => { if(confirm('¿Eliminar este subtema?')) { data.temas[ti].subtemas.splice(si,1); activeSubtema=null; closeModal(); render(); } });
+}
+
+function editRef(ri) {
+  const ref = data.referencias[ri];
+  openModal(`Editar referencia ${ref.num}`, [
+    {label:'Número', key:'num', val:ref.num, type:'input'},
+    {label:'Texto de la referencia', key:'text', val:ref.text, type:'textarea'}
+  ], (v) => { data.referencias[ri].num=parseInt(v.num)||ref.num; data.referencias[ri].text=v.text; },
+  () => { if(confirm('¿Eliminar esta referencia?')) { data.referencias.splice(ri,1); closeModal(); render(); } });
+}
+
+function addSubtema(ti) {
+  const nxt = `${data.temas[ti].num}.${data.temas[ti].subtemas.length+1}`;
+  openModal('Agregar subtema', [
+    {label:'Número', key:'num', val:nxt, type:'input'},
+    {label:'Descripción', key:'label', val:'', type:'input'},
+    {label:'Referencias conectadas', key:'refs', val:[], type:'refs'}
+  ], (v) => { data.temas[ti].subtemas.push({num:v.num, label:v.label, refs:v.refs}); }, null);
+}
+
+function addTema_fn() {
+  const nxt = data.temas.length+1;
+  openModal('Agregar tema', [
+    {label:'Número', key:'num', val:nxt, type:'input'},
+    {label:'Nombre del tema', key:'label', val:'', type:'input'}
+  ], (v) => { data.temas.push({num:parseInt(v.num)||nxt, label:v.label, subtemas:[]}); }, null);
+}
+
+function addRef_fn() {
+  const nxt = data.referencias.length+1;
+  openModal('Agregar referencia', [
+    {label:'Número', key:'num', val:nxt, type:'input'},
+    {label:'Texto', key:'text', val:'', type:'textarea'}
+  ], (v) => { data.referencias.push({num:parseInt(v.num)||nxt, text:v.text}); }, null);
+}
+
+// ── Modal engine ──────────────────────────────────────
+function openModal(title, fields, onSave, onDelete) {
+  document.getElementById('modalTitle').textContent = title;
+  const fd = document.getElementById('modalFields');
+  fd.innerHTML = '';
+  fields.forEach(f => {
+    const lbl = document.createElement('label');
+    lbl.textContent = f.label;
+    fd.appendChild(lbl);
+    if (f.type === 'refs') {
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-refs';
+      wrap.id = 'mf_refs_wrap';
+      data.referencias.forEach(ref => {
+        const chip = document.createElement('span');
+        chip.className = 'ref-chip' + (f.val.includes(ref.num) ? ' selected' : '');
+        chip.textContent = `Ref. ${ref.num}`;
+        chip.dataset.refnum = ref.num;
+        chip.title = ref.text;
+        chip.onclick = () => chip.classList.toggle('selected');
+        wrap.appendChild(chip);
+      });
+      fd.appendChild(wrap);
+    } else {
+      const el = document.createElement(f.type==='textarea'?'textarea':'input');
+      el.id = 'mf_'+f.key;
+      el.value = f.val;
+      fd.appendChild(el);
+    }
+  });
+  const btnDel = document.getElementById('btnDel');
+  if (onDelete) { btnDel.style.display=''; btnDel.onclick=onDelete; }
+  else { btnDel.style.display='none'; }
+  _onSave = () => {
+    const vals = {};
+    fields.forEach(f => {
+      if (f.type==='refs') {
+        vals.refs = [...document.querySelectorAll('#mf_refs_wrap .ref-chip.selected')].map(c=>parseInt(c.dataset.refnum));
+      } else {
+        vals[f.key] = document.getElementById('mf_'+f.key).value;
+      }
+    });
+    onSave(vals);
+    render();
+    toast('Cambios guardados');
+  };
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => { const first = fd.querySelector('input,textarea'); if(first) first.focus(); }, 100);
+}
+
+function saveModal() { if(_onSave) _onSave(); closeModal(); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); _onSave=null; }
+
+// Close modal on overlay click
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Import / Export ───────────────────────────────────
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'marco_teorico.json';
+  a.click();
+  toast('JSON exportado');
+}
+
+async function exportImage() {
+  const wrapper = document.getElementById('diagramWrapper');
+  const grid = document.getElementById('diagramGrid');
+
+  // Hide SVG temporarily during capture
+  const svgEl = document.getElementById('arrows-svg');
+  svgEl.style.visibility = 'hidden';
+
+  try {
+    const canvas = await html2canvas(grid, {
+      backgroundColor: '#f7f6f2',
+      scale: 2,
+      useCORS: true,
+      logging: false
+    });
+
+    const link = document.createElement('a');
+    link.download = 'diagrama_marco_teorico.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    toast('Imagen exportada');
+  } catch(err) {
+    alert('Error al exportar imagen');
+    console.error(err);
+  } finally {
+    svgEl.style.visibility = 'visible';
+  }
+}
+
+function handleImport(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      data = JSON.parse(ev.target.result);
+      activeSubtema = null;
+      arrowsVisible = false;
+      document.getElementById('btnShowAll').classList.remove('active');
+      render();
+      toast('Datos importados correctamente');
+    } catch { alert('Archivo JSON inválido'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ── Helpers ───────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+window.addEventListener('resize', () => {
+  clearArrows();
+  if (arrowsVisible) drawAllArrows();
+  else if (activeSubtema) drawSubtemaArrows(activeSubtema.ti, activeSubtema.si, true);
+});
+
+// Sync SVG size to wrapper
+function syncSVG() {
+  const wrapper = document.getElementById('diagramWrapper');
+  const svg = document.getElementById('arrows-svg');
+  const r = wrapper.getBoundingClientRect();
+  svg.setAttribute('width', r.width);
+  svg.setAttribute('height', wrapper.scrollHeight);
+}
+
+const origRender = render;
+window.render = function() {
+  origRender();
+  requestAnimationFrame(syncSVG);
+};
+
+render();
+</script>
+</body>
+</html>
